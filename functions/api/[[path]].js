@@ -24,7 +24,7 @@ const cookieToken = request => {
 };
 const setCookie = token => `${SESSION_COOKIE}=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_SECONDS}`;
 const clearCookie = () => `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
-const safeUser = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, createdAt: u.created_at });
+const safeUser = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, profession: u.profession || "Маман", workplace: u.workplace || "", createdAt: u.created_at });
 const sameOrigin = request => {
   const origin = request.headers.get("Origin");
   return !origin || origin === new URL(request.url).origin;
@@ -34,7 +34,7 @@ async function currentUser(request, env) {
   if (!token) return null;
   const tokenHash = await digest(token);
   const row = await env.PROF_DB.prepare(
-    "SELECT u.id,u.name,u.email,u.role,u.created_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
+    "SELECT u.id,u.name,u.email,u.role,u.profession,u.workplace,u.created_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
   ).bind(tokenHash, new Date().toISOString()).first();
   return row || null;
 }
@@ -71,7 +71,7 @@ export async function onRequest({ request, env }) {
       const now = new Date().toISOString();
       await env.PROF_DB.prepare("INSERT INTO users (id,email,name,password_hash,password_salt,role,created_at) VALUES (?,?,?,?,?,'user',?)")
         .bind(userId, email, name, hash, salt, now).run();
-      const user = await env.PROF_DB.prepare("SELECT id,name,email,role,created_at FROM users WHERE id=?").bind(userId).first();
+      const user = await env.PROF_DB.prepare("SELECT id,name,email,role,profession,workplace,created_at FROM users WHERE id=?").bind(userId).first();
       const token = await startSession(userId, env);
       return json({ user: safeUser(user), emailVerified: false }, 201, { "Set-Cookie": setCookie(token) });
     }
