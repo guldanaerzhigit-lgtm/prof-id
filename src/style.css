@@ -59,3 +59,31 @@
  .booklet-heading{font-size:8px}
  .booklet-front-content{gap:4%}
 }
+
+/* Mobile preview: stack booklet pages vertically so the reverse table remains readable */
+@media(max-width:720px){
+ .booklet-spread{display:flex!important;flex-direction:column!important;gap:0!important;width:100%!important;max-width:520px!important;margin:0 auto!important;padding:6px!important;overflow:visible!important}
+ .booklet-fold{display:none!important}
+ .booklet-page{width:100%!important;max-width:100%!important;aspect-ratio:1.414!important;overflow:hidden!important;padding:6px!important}
+ .booklet-page+.booklet-page{border-top:7px solid #6d243d}
+ .booklet-inner-border{padding:5%!important;outline-offset:-5px!important}
+ .booklet-heading{font-size:clamp(12px,3vw,17px)!important;margin:3% 0!important}
+ .booklet-org,.booklet-no{font-size:clamp(10px,2.4vw,14px)!important}
+ .booklet-front-content{gap:5%!important}
+ .booklet-front-content>img,.booklet-photo-placeholder{width:27%!important;flex-basis:27%!important}
+ .booklet-front-fields{gap:7px!important}
+ .booklet-front-fields small{font-size:clamp(8px,2vw,11px)!important}
+ .booklet-front-fields b{font-size:clamp(10px,2.4vw,13px)!important}
+ .booklet-back-title{font-size:clamp(12px,3vw,16px)!important;margin:2% 0 3%!important}
+ .booklet-back-person{font-size:clamp(10px,2.4vw,13px)!important;gap:3px!important;margin-bottom:3%!important}
+ .booklet-table{width:100%!important;table-layout:fixed!important;font-size:clamp(8px,1.9vw,10px)!important}
+ .booklet-table th,.booklet-table td{height:36px!important;padding:4px 3px!important;line-height:1.25!important;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important}
+ .booklet-table th:nth-child(1),.booklet-table td:nth-child(1){width:13%!important}
+ .booklet-table th:nth-child(2),.booklet-table td:nth-child(2){width:18%!important}
+ .booklet-table th:nth-child(3),.booklet-table td:nth-child(3){width:12%!important}
+ .booklet-table th:nth-child(4),.booklet-table td:nth-child(4){width:10%!important}
+ .booklet-table th:nth-child(5),.booklet-table td:nth-child(5){width:27%!important}
+ .booklet-table th:nth-child(6),.booklet-table td:nth-child(6){width:20%!important}
+ .booklet-back-sign{font-size:clamp(9px,2vw,12px)!important;line-height:1.8!important;margin-top:3%!important}
+ .booklet-sample{font-size:clamp(8px,1.8vw,10px)!important;margin-top:2%!important}
+}
