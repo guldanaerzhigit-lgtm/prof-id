@@ -1,0 +1,10 @@
+{
+  "name": "PROF ID — Кәсіби құжаттар",
+  "short_name": "PROF ID",
+  "description": "Кәсіби құжаттарды сақтау және басқару платформасы",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#f5f7fb",
+  "icons": []
+}
