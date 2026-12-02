@@ -80,10 +80,18 @@ export async function onRequest({ request, env }) {
       const body = await request.json();
       const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+      await env.PROF_DB.prepare("DELETE FROM login_attempts WHERE attempted_at<?").bind(cutoff).run();
+      const attempts = await env.PROF_DB.prepare("SELECT COUNT(*) AS total FROM login_attempts WHERE email=? AND ip=? AND attempted_at>?").bind(email, ip, cutoff).first();
+      if ((attempts?.total || 0) >= 10) return json({ error: "Кіру әрекеті тым көп. 15 минуттан кейін қайталап көріңіз." }, 429);
       const user = await env.PROF_DB.prepare("SELECT * FROM users WHERE email=?").bind(email).first();
-      if (!user) return json({ error: "Email немесе құпиясөз қате." }, 401);
-      const candidate = await passwordHash(password, user.password_salt);
-      if (candidate !== user.password_hash) return json({ error: "Email немесе құпиясөз қате." }, 401);
+      const candidate = user ? await passwordHash(password, user.password_salt) : "";
+      if (!user || candidate !== user.password_hash) {
+        await env.PROF_DB.prepare("INSERT INTO login_attempts (id,email,ip,attempted_at) VALUES (?,?,?,?)").bind(crypto.randomUUID(), email, ip, new Date().toISOString()).run();
+        return json({ error: "Email немесе құпиясөз қате." }, 401);
+      }
+      await env.PROF_DB.prepare("DELETE FROM login_attempts WHERE email=? AND ip=?").bind(email, ip).run();
       const token = await startSession(user.id, env);
       return json({ user: safeUser(user), emailVerified: false }, 200, { "Set-Cookie": setCookie(token) });
     }
