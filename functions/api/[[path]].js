@@ -11,9 +11,10 @@ const randomToken = (n = 32) => {
   return b64(bytes);
 };
 const digest = async value => b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+const decodeB64url = value => { const normalized = value.replace(/-/g, "+").replace(/_/g, "/"); return Uint8Array.from(atob(normalized + "=".repeat((4 - normalized.length % 4) % 4)), c => c.charCodeAt(0)); };
 const passwordHash = async (password, salt) => {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: Uint8Array.from(atob(salt.replace(/-/g, "+").replace(/_/g, "/") + "==".slice((salt.length + 3) % 4)), c => c.charCodeAt(0)), iterations: PASSWORD_ITERATIONS, hash: "SHA-256" }, key, 256);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: decodeB64url(salt), iterations: PASSWORD_ITERATIONS, hash: "SHA-256" }, key, 256);
   return b64(bits);
 };
 const cookieToken = request => {
