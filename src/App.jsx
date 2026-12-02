@@ -3,27 +3,19 @@ import {
   Award, Search, Plus, LayoutDashboard, FolderOpen, UserRound, Settings,
   FileBadge, GraduationCap, BookOpen, ShieldCheck, CalendarDays, Download,
   Eye, Trash2, X, UploadCloud, ChevronRight, Menu, Bell, FileText,
-  BadgeCheck, Clock3, SlidersHorizontal
+  BadgeCheck, Clock3, SlidersHorizontal, LogOut
 } from 'lucide-react'
+import AuthScreen from './AuthScreen.jsx'
 
-const seed = [
-  { id: 'demo-1', title: 'Педагогтердің біліктілігін арттыру курсы', type: 'Курс сертификаты', issuer: '«Өрлеу» БАҰО', date: '2026-02-18', number: 'ОР-2026-01842', status: 'Тексерілген', demo: true },
-  { id: 'demo-2', title: 'Жоғары білім туралы диплом', type: 'Диплом', issuer: 'А. Байтұрсынұлы атындағы ҚӨУ', date: '2018-06-25', number: 'ЖБ-БАК 004821', status: 'Тексерілген', demo: true },
-  { id: 'demo-3', title: 'Инклюзивті білім беру негіздері', type: 'Сертификат', issuer: 'Ұлттық білім академиясы', date: '2025-11-09', number: 'СЕР-251109', status: 'Қаралуда', demo: true }
-]
+const seed = []
 const categories = ['Барлығы', 'Диплом', 'Сертификат', 'Курс сертификаты', 'Біліктілік санаты', 'Алғыс хат', 'Басқа']
-const initialProfile = { name: 'Пайдаланушы', role: 'Маман', workplace: '' }
-const readDocs = () => {
-  try { return JSON.parse(localStorage.getItem('profid-documents') || 'null') || seed }
-  catch { return seed }
-}
+const initialProfile = { name: '', role: 'Маман', workplace: '' }
 const norm = value => String(value || '').toLocaleLowerCase('kk-KZ').normalize('NFKC').replace(/[і]/g, 'и').replace(/[ң]/g, 'н').replace(/[ғ]/g, 'г').replace(/[үұ]/g, 'у').replace(/[қ]/g, 'к').replace(/[ө]/g, 'о').replace(/[ә]/g, 'а').replace(/[һ]/g, 'х').replace(/[^a-zа-я0-9]+/gi, ' ').trim()
 
 export default function App() {
-  const [docs, setDocs] = useState(readDocs)
-  const [profile, setProfile] = useState(() => {
-    try { return { ...initialProfile, ...JSON.parse(localStorage.getItem('profid-profile') || '{}') } } catch { return initialProfile }
-  })
+  const [auth, setAuth] = useState({ loading: true, user: null })
+  const [docs, setDocs] = useState([])
+  const [profile, setProfile] = useState(initialProfile)
   const [active, setActive] = useState('overview')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('Барлығы')
@@ -36,8 +28,22 @@ export default function App() {
   const [toast, setToast] = useState('')
   const fileRef = useRef(null)
 
-  useEffect(() => { localStorage.setItem('profid-documents', JSON.stringify(docs)) }, [docs])
-  useEffect(() => { localStorage.setItem('profid-profile', JSON.stringify(profile)) }, [profile])
+  useEffect(() => {
+    fetch('/api/auth/me').then(async r => {
+      if (!r.ok) throw new Error('not signed in')
+      const data = await r.json()
+      setAuth({ loading: false, user: data.user })
+      setProfile(p => ({ ...p, name: data.user.name, role: 'Маман' }))
+    }).catch(() => setAuth({ loading: false, user: null }))
+  }, [])
+  useEffect(() => {
+    if (!auth.user) { setDocs([]); return }
+    fetch('/api/documents').then(async r => {
+      if (!r.ok) throw new Error('Құжаттарды жүктеу мүмкін болмады')
+      const data = await r.json()
+      setDocs(data.documents || [])
+    }).catch(() => setToast('Құжаттарды жүктеу кезінде қате пайда болды'))
+  }, [auth.user?.id])
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2800); return () => clearTimeout(t) }, [toast])
 
   const filtered = useMemo(() => docs.filter(d => {
@@ -48,24 +54,31 @@ export default function App() {
   const saveDoc = async e => {
     e.preventDefault()
     if (!form.title.trim()) return
-    let fileData = ''
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) { setToast('Файл көлемі 5 МБ-тан аспауы керек'); return }
-      fileData = await new Promise((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve(reader.result)
-        reader.onerror = reject
-        reader.readAsDataURL(file)
-      })
-    }
-    const item = { ...form, id: crypto.randomUUID?.() || String(Date.now()), status: 'Жеке құжат', fileData, fileName }
-    setDocs(prev => [item, ...prev])
-    setModal(false); setForm({ title: '', type: 'Сертификат', issuer: '', date: new Date().toISOString().slice(0,10), number: '' }); setFile(null); setFileName('')
-    setToast('Құжат осы құрылғыда сақталды')
+    if (file && file.size > 5 * 1024 * 1024) { setToast('Файл көлемі 5 МБ-тан аспауы керек'); return }
+    const payload = new FormData()
+    Object.entries(form).forEach(([key, value]) => payload.append(key, value))
+    if (file) payload.append('file', file)
+    try {
+      const response = await fetch('/api/documents', { method: 'POST', body: payload })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Құжатты сақтау мүмкін болмады')
+      setDocs(data.documents || [])
+      setModal(false); setForm({ title: '', type: 'Сертификат', issuer: '', date: new Date().toISOString().slice(0,10), number: '' }); setFile(null); setFileName('')
+      setToast('Құжат Cloudflare жүйесінде сақталды')
+    } catch (error) { setToast(error.message || 'Құжатты сақтау кезінде қате пайда болды') }
   }
-  const removeDoc = id => {
+  const removeDoc = async id => {
     if (!confirm('Бұл құжатты өшіргіңіз келе ме?')) return
-    setDocs(prev => prev.filter(d => d.id !== id)); setSelected(null); setToast('Құжат өшірілді')
+    try {
+      const response = await fetch('/api/documents/' + id, { method: 'DELETE' })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Құжатты өшіру мүмкін болмады')
+      setDocs(prev => prev.filter(d => d.id !== id)); setSelected(null); setToast('Құжат өшірілді')
+    } catch (error) { setToast(error.message || 'Қате пайда болды') }
+  }
+  const logout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
+    setAuth({ loading: false, user: null }); setDocs([]); setProfile(initialProfile); setActive('overview')
   }
   const navItems = [
     { id: 'overview', label: 'Басты бет', icon: LayoutDashboard },
@@ -74,6 +87,9 @@ export default function App() {
   ]
   const openDoc = d => setSelected(d)
   const dateText = date => date ? new Date(date + 'T00:00:00').toLocaleDateString('kk-KZ', { day:'2-digit', month:'long', year:'numeric' }) : 'Күні көрсетілмеген'
+
+  if (auth.loading) return <div className="auth-loading">PROF ID жүктелуде...</div>
+  if (!auth.user) return <AuthScreen onAuth={user => { setAuth({ loading: false, user }); setProfile(p => ({ ...p, name: user.name, role: 'Маман' })) }}/>
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
@@ -107,15 +123,15 @@ export default function App() {
         </>}
         {active === 'profile' && <>
           <section className="page-heading"><div><div className="eyebrow">ЖЕКЕ АҚПАРАТ</div><h1>Профиль</h1><p>Өзіңіз туралы негізгі мәліметтерді толтырыңыз.</p></div></section>
-          <form className="profile-card" onSubmit={e => { e.preventDefault(); setToast('Профиль сақталды') }}><div className="profile-avatar">{(profile.name || 'П').slice(0,1).toUpperCase()}</div><div className="profile-fields"><label>Аты-жөні<input value={profile.name} onChange={e => setProfile(p => ({...p, name:e.target.value}))} placeholder="Аты-жөніңіз"/></label><label>Мамандығы / рөлі<input value={profile.role} onChange={e => setProfile(p => ({...p, role:e.target.value}))} placeholder="Мысалы: Педагог"/></label><label>Жұмыс орны<input value={profile.workplace} onChange={e => setProfile(p => ({...p, workplace:e.target.value}))} placeholder="Мекеме атауы"/></label><button className="primary-btn" type="submit">Өзгерістерді сақтау</button></div></form>
+          <form className="profile-card" onSubmit={async e => { e.preventDefault(); try { const r = await fetch('/api/profile', { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:profile.name}) }); const data = await r.json(); if (!r.ok) throw new Error(data.error); setAuth(a => ({...a,user:data.user})); setToast('Профиль сақталды') } catch(err) { setToast(err.message || 'Сақтау кезінде қате пайда болды') } }}><div className="profile-avatar">{(profile.name || 'П').slice(0,1).toUpperCase()}</div><div className="profile-fields"><label>Email мекенжайы<input value={auth.user.email} readOnly/></label><label>Аты-жөні<input value={profile.name} onChange={e => setProfile(p => ({...p, name:e.target.value}))} placeholder="Аты-жөніңіз"/></label><label>Мамандығы / рөлі<input value={profile.role} onChange={e => setProfile(p => ({...p, role:e.target.value}))} placeholder="Мысалы: Педагог"/></label><label>Жұмыс орны<input value={profile.workplace} onChange={e => setProfile(p => ({...p, workplace:e.target.value}))} placeholder="Мекеме атауы"/></label><button className="primary-btn" type="submit">Өзгерістерді сақтау</button><button className="secondary-btn" type="button" onClick={logout}><LogOut size={16}/> Жүйеден шығу</button></div></form>
         </>}
       </div>
       <footer>© {new Date().getFullYear()} PROF ID <span>Кәсіби құжаттарды басқару платформасы</span></footer>
     </main>
 
-    {modal && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal(false) }}><form className="modal" onSubmit={saveDoc}><div className="modal-head"><div><div className="eyebrow">ЖАҢА ҚҰЖАТ</div><h2>Құжат қосу</h2><p>Құжат туралы ақпаратты енгізіңіз.</p></div><button type="button" className="icon-btn" onClick={() => setModal(false)}><X size={20}/></button></div><label>Құжат атауы <b className="required">*</b><input required autoFocus value={form.title} onChange={e => setForm(f => ({...f,title:e.target.value}))} placeholder="Мысалы: Біліктілікті арттыру сертификаты"/></label><div className="form-row"><label>Құжат түрі<select value={form.type} onChange={e => setForm(f => ({...f,type:e.target.value}))}>{categories.filter(c => c !== 'Барлығы').map(c => <option key={c}>{c}</option>)}</select></label><label>Берілген күні<input type="date" value={form.date} onChange={e => setForm(f => ({...f,date:e.target.value}))}/></label></div><label>Берген мекеме<input value={form.issuer} onChange={e => setForm(f => ({...f,issuer:e.target.value}))} placeholder="Ұйымның немесе оқу орнының атауы"/></label><label>Құжат нөмірі<input value={form.number} onChange={e => setForm(f => ({...f,number:e.target.value}))} placeholder="Сериясы және нөмірі"/></label><input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png" hidden onChange={e => { setFile(e.target.files?.[0] || null); setFileName(e.target.files?.[0]?.name || '') }}/><button type="button" className="upload-zone" onClick={() => fileRef.current?.click()}><UploadCloud size={24}/><b>{fileName || 'Құжат файлын тіркеу'}</b><span>PDF, JPG немесе PNG · 5 МБ дейін</span></button><div className="modal-note"><ShieldCheck size={16}/> Қазіргі нұсқада ақпарат тек осы браузерде сақталады.</div><div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => setModal(false)}>Болдырмау</button><button className="primary-btn" type="submit">Сақтау</button></div></form></div>}
+    {modal && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal(false) }}><form className="modal" onSubmit={saveDoc}><div className="modal-head"><div><div className="eyebrow">ЖАҢА ҚҰЖАТ</div><h2>Құжат қосу</h2><p>Құжат туралы ақпаратты енгізіңіз.</p></div><button type="button" className="icon-btn" onClick={() => setModal(false)}><X size={20}/></button></div><label>Құжат атауы <b className="required">*</b><input required autoFocus value={form.title} onChange={e => setForm(f => ({...f,title:e.target.value}))} placeholder="Мысалы: Біліктілікті арттыру сертификаты"/></label><div className="form-row"><label>Құжат түрі<select value={form.type} onChange={e => setForm(f => ({...f,type:e.target.value}))}>{categories.filter(c => c !== 'Барлығы').map(c => <option key={c}>{c}</option>)}</select></label><label>Берілген күні<input type="date" value={form.date} onChange={e => setForm(f => ({...f,date:e.target.value}))}/></label></div><label>Берген мекеме<input value={form.issuer} onChange={e => setForm(f => ({...f,issuer:e.target.value}))} placeholder="Ұйымның немесе оқу орнының атауы"/></label><label>Құжат нөмірі<input value={form.number} onChange={e => setForm(f => ({...f,number:e.target.value}))} placeholder="Сериясы және нөмірі"/></label><input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png" hidden onChange={e => { setFile(e.target.files?.[0] || null); setFileName(e.target.files?.[0]?.name || '') }}/><button type="button" className="upload-zone" onClick={() => fileRef.current?.click()}><UploadCloud size={24}/><b>{fileName || 'Құжат файлын тіркеу'}</b><span>PDF, JPG немесе PNG · 5 МБ дейін</span></button><div className="modal-note"><ShieldCheck size={16}/> Құжат деректері жеке аккаунтыңызға байланыстырылып, Cloudflare-де сақталады.</div><div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => setModal(false)}>Болдырмау</button><button className="primary-btn" type="submit">Сақтау</button></div></form></div>}
 
-    {selected && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelected(null) }}><div className="modal detail-modal"><div className="modal-head"><div><div className="eyebrow">ҚҰЖАТ АҚПАРАТЫ</div><h2>{selected.title}</h2></div><button className="icon-btn" onClick={() => setSelected(null)}><X size={20}/></button></div><div className="detail-list"><div><small>Құжат түрі</small><b>{selected.type}</b></div><div><small>Берген мекеме</small><b>{selected.issuer || 'Көрсетілмеген'}</b></div><div><small>Берілген күні</small><b>{dateText(selected.date)}</b></div><div><small>Құжат нөмірі</small><b>{selected.number || 'Көрсетілмеген'}</b></div><div><small>Мәртебесі</small><b><span className="status-pill">{selected.status}</span></b></div></div>{selected.fileData && <a className="download-link" href={selected.fileData} download={selected.fileName || 'document'}><Download size={17}/> Файлды жүктеу</a>}{!selected.fileData && <div className="modal-note"><FileText size={16}/> Бұл құжатқа файл тіркелмеген.</div>}<div className="modal-actions"><button className="danger-btn" onClick={() => removeDoc(selected.id)}><Trash2 size={16}/> Өшіру</button><button className="primary-btn" onClick={() => setSelected(null)}>Жабу</button></div></div></div>}
+    {selected && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelected(null) }}><div className="modal detail-modal"><div className="modal-head"><div><div className="eyebrow">ҚҰЖАТ АҚПАРАТЫ</div><h2>{selected.title}</h2></div><button className="icon-btn" onClick={() => setSelected(null)}><X size={20}/></button></div><div className="detail-list"><div><small>Құжат түрі</small><b>{selected.type}</b></div><div><small>Берген мекеме</small><b>{selected.issuer || 'Көрсетілмеген'}</b></div><div><small>Берілген күні</small><b>{dateText(selected.date)}</b></div><div><small>Құжат нөмірі</small><b>{selected.number || 'Көрсетілмеген'}</b></div><div><small>Мәртебесі</small><b><span className="status-pill">{selected.status}</span></b></div></div>{selected.fileName && <a className="download-link" href={'/api/documents/' + selected.id + '/file'}><Download size={17}/> Файлды жүктеу</a>}{!selected.fileName && <div className="modal-note"><FileText size={16}/> Бұл құжатқа файл тіркелмеген.</div>}<div className="modal-actions"><button className="danger-btn" onClick={() => removeDoc(selected.id)}><Trash2 size={16}/> Өшіру</button><button className="primary-btn" onClick={() => setSelected(null)}>Жабу</button></div></div></div>}
     {toast && <div className="toast"><BadgeCheck size={17}/>{toast}</div>}
   </div>
 }
