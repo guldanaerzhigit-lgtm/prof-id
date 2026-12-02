@@ -33,7 +33,7 @@ export default function App() {
       if (!r.ok) throw new Error('not signed in')
       const data = await r.json()
       setAuth({ loading: false, user: data.user })
-      setProfile(p => ({ ...p, name: data.user.name, role: 'Маман' }))
+      setProfile(p => ({ ...p, name: data.user.name, role: data.user.profession || 'Маман', workplace: data.user.workplace || '' }))
     }).catch(() => setAuth({ loading: false, user: null }))
   }, [])
   useEffect(() => {
@@ -89,7 +89,7 @@ export default function App() {
   const dateText = date => date ? new Date(date + 'T00:00:00').toLocaleDateString('kk-KZ', { day:'2-digit', month:'long', year:'numeric' }) : 'Күні көрсетілмеген'
 
   if (auth.loading) return <div className="auth-loading">PROF ID жүктелуде...</div>
-  if (!auth.user) return <AuthScreen onAuth={user => { setAuth({ loading: false, user }); setProfile(p => ({ ...p, name: user.name, role: 'Маман' })) }}/>
+  if (!auth.user) return <AuthScreen onAuth={user => { setAuth({ loading: false, user }); setProfile(p => ({ ...p, name: user.name, role: user.profession || 'Маман', workplace: user.workplace || '' })) }}/>
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
@@ -123,7 +123,7 @@ export default function App() {
         </>}
         {active === 'profile' && <>
           <section className="page-heading"><div><div className="eyebrow">ЖЕКЕ АҚПАРАТ</div><h1>Профиль</h1><p>Өзіңіз туралы негізгі мәліметтерді толтырыңыз.</p></div></section>
-          <form className="profile-card" onSubmit={async e => { e.preventDefault(); try { const r = await fetch('/api/profile', { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:profile.name}) }); const data = await r.json(); if (!r.ok) throw new Error(data.error); setAuth(a => ({...a,user:data.user})); setToast('Профиль сақталды') } catch(err) { setToast(err.message || 'Сақтау кезінде қате пайда болды') } }}><div className="profile-avatar">{(profile.name || 'П').slice(0,1).toUpperCase()}</div><div className="profile-fields"><label>Email мекенжайы<input value={auth.user.email} readOnly/></label><label>Аты-жөні<input value={profile.name} onChange={e => setProfile(p => ({...p, name:e.target.value}))} placeholder="Аты-жөніңіз"/></label><label>Мамандығы / рөлі<input value={profile.role} onChange={e => setProfile(p => ({...p, role:e.target.value}))} placeholder="Мысалы: Педагог"/></label><label>Жұмыс орны<input value={profile.workplace} onChange={e => setProfile(p => ({...p, workplace:e.target.value}))} placeholder="Мекеме атауы"/></label><button className="primary-btn" type="submit">Өзгерістерді сақтау</button><button className="secondary-btn" type="button" onClick={logout}><LogOut size={16}/> Жүйеден шығу</button></div></form>
+          <form className="profile-card" onSubmit={async e => { e.preventDefault(); try { const r = await fetch('/api/profile', { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:profile.name,profession:profile.role,workplace:profile.workplace}) }); const data = await r.json(); if (!r.ok) throw new Error(data.error); setAuth(a => ({...a,user:data.user})); setProfile(p => ({...p,name:data.user.name,role:data.user.profession,workplace:data.user.workplace})); setToast('Профиль сақталды') } catch(err) { setToast(err.message || 'Сақтау кезінде қате пайда болды') } }}><div className="profile-avatar">{(profile.name || 'П').slice(0,1).toUpperCase()}</div><div className="profile-fields"><label>Email мекенжайы<input value={auth.user.email} readOnly/></label><label>Аты-жөні<input value={profile.name} onChange={e => setProfile(p => ({...p, name:e.target.value}))} placeholder="Аты-жөніңіз"/></label><label>Мамандығы / рөлі<input value={profile.role} onChange={e => setProfile(p => ({...p, role:e.target.value}))} placeholder="Мысалы: Педагог"/></label><label>Жұмыс орны<input value={profile.workplace} onChange={e => setProfile(p => ({...p, workplace:e.target.value}))} placeholder="Мекеме атауы"/></label><button className="primary-btn" type="submit">Өзгерістерді сақтау</button><button className="secondary-btn" type="button" onClick={logout}><LogOut size={16}/> Жүйеден шығу</button></div></form>
         </>}
       </div>
       <footer>© {new Date().getFullYear()} PROF ID <span>Кәсіби құжаттарды басқару платформасы</span></footer>
