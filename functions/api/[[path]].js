@@ -47,6 +47,7 @@ async function startSession(userId, env) {
   return token;
 }
 export async function onRequest({ request, env }) {
+  let debugStage = "request";
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "");
   const method = request.method.toUpperCase();
@@ -56,6 +57,7 @@ export async function onRequest({ request, env }) {
     }
 
     if (path === "/api/auth/register" && method === "POST") {
+      debugStage = "register: read input";
       const body = await request.json();
       const name = String(body.name || "").trim();
       const email = String(body.email || "").trim().toLowerCase();
@@ -63,15 +65,20 @@ export async function onRequest({ request, env }) {
       if (name.length < 2 || name.length > 100) return json({ error: "Аты-жөніңізді дұрыс енгізіңіз." }, 400);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 190) return json({ error: "Email мекенжайын дұрыс енгізіңіз." }, 400);
       if (password.length < 10 || password.length > 128) return json({ error: "Құпиясөз кемінде 10 таңбадан тұруы керек." }, 400);
+      debugStage = "register: check email";
       const exists = await env.PROF_DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();
       if (exists) return json({ error: "Бұл email бұрын тіркелген. Кіру бөлімін пайдаланыңыз." }, 409);
       const salt = randomToken(16);
+      debugStage = "register: hash password";
       const hash = await passwordHash(password, salt);
       const userId = crypto.randomUUID();
       const now = new Date().toISOString();
+      debugStage = "register: save user";
       await env.PROF_DB.prepare("INSERT INTO users (id,email,name,password_hash,password_salt,role,created_at) VALUES (?,?,?,?,?,'user',?)")
         .bind(userId, email, name, hash, salt, now).run();
+      debugStage = "register: read saved user";
       const user = await env.PROF_DB.prepare("SELECT id,name,email,role,profession,workplace,created_at FROM users WHERE id=?").bind(userId).first();
+      debugStage = "register: create session";
       const token = await startSession(userId, env);
       return json({ user: safeUser(user), emailVerified: false }, 201, { "Set-Cookie": setCookie(token) });
     }
@@ -186,6 +193,7 @@ export async function onRequest({ request, env }) {
 
     return json({ error: "API жолы табылмады." }, 404);
   } catch (error) {
-    return json({ error: "Сервер қатесі. Кейінірек қайталап көріңіз." }, 500);
+    console.error("PROF ID API failure", debugStage, error?.name || "Error");
+    return json({ error: "Сервер қатесі. Тексеру кезеңі: " + debugStage + ". Қолдау қызметіне осы мәтінді жіберіңіз." }, 500);
   }
 }
