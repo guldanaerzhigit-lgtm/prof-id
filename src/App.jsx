@@ -6,6 +6,7 @@ import {
   BadgeCheck, Clock3, SlidersHorizontal, LogOut
 } from 'lucide-react'
 import AuthScreen from './AuthScreen.jsx'
+import CredentialStudio from './CredentialStudio.jsx'
 
 const seed = []
 const categories = ['Барлығы', 'Диплом', 'Сертификат', 'Курс сертификаты', 'Біліктілік санаты', 'Алғыс хат', 'Басқа']
@@ -83,6 +84,7 @@ export default function App() {
   const navItems = [
     { id: 'overview', label: 'Басты бет', icon: LayoutDashboard },
     { id: 'documents', label: 'Құжаттарым', icon: FolderOpen },
+    { id: 'credentials', label: 'Куәлік жасау', icon: FileBadge },
     { id: 'profile', label: 'Профиль', icon: UserRound }
   ]
   const openDoc = d => setSelected(d)
@@ -121,6 +123,7 @@ export default function App() {
           <div className="results-label">{filtered.length} құжат табылды</div>
           <DocumentTable docs={filtered} onOpen={openDoc} dateText={dateText} onDelete={removeDoc} empty/>
         </>}
+        {active === 'credentials' && <CredentialStudio/>}
         {active === 'profile' && <>
           <section className="page-heading"><div><div className="eyebrow">ЖЕКЕ АҚПАРАТ</div><h1>Профиль</h1><p>Өзіңіз туралы негізгі мәліметтерді толтырыңыз.</p></div></section>
           <form className="profile-card" onSubmit={async e => { e.preventDefault(); try { const r = await fetch('/api/profile', { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:profile.name,profession:profile.role,workplace:profile.workplace}) }); const data = await r.json(); if (!r.ok) throw new Error(data.error); setAuth(a => ({...a,user:data.user})); setProfile(p => ({...p,name:data.user.name,role:data.user.profession,workplace:data.user.workplace})); setToast('Профиль сақталды') } catch(err) { setToast(err.message || 'Сақтау кезінде қате пайда болды') } }}><div className="profile-avatar">{(profile.name || 'П').slice(0,1).toUpperCase()}</div><div className="profile-fields"><label>Email мекенжайы<input value={auth.user.email} readOnly/></label><label>Аты-жөні<input value={profile.name} onChange={e => setProfile(p => ({...p, name:e.target.value}))} placeholder="Аты-жөніңіз"/></label><label>Мамандығы / рөлі<input value={profile.role} onChange={e => setProfile(p => ({...p, role:e.target.value}))} placeholder="Мысалы: Педагог"/></label><label>Жұмыс орны<input value={profile.workplace} onChange={e => setProfile(p => ({...p, workplace:e.target.value}))} placeholder="Мекеме атауы"/></label><button className="primary-btn" type="submit">Өзгерістерді сақтау</button><button className="secondary-btn" type="button" onClick={logout}><LogOut size={16}/> Жүйеден шығу</button></div></form>
