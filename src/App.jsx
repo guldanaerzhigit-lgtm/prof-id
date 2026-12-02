@@ -10,7 +10,7 @@ import CredentialStudio from './CredentialStudio.jsx'
 
 const seed = []
 const categories = ['Барлығы', 'Диплом', 'Сертификат', 'Курс сертификаты', 'Біліктілік санаты', 'Алғыс хат', 'Басқа']
-const initialProfile = { name: '', role: 'Маман', workplace: '' }
+const initialProfile = { name: '', role: 'Маман', workplace: '', qualification: '', photoData: '' }
 const norm = value => String(value || '').toLocaleLowerCase('kk-KZ').normalize('NFKC').replace(/[і]/g, 'и').replace(/[ң]/g, 'н').replace(/[ғ]/g, 'г').replace(/[үұ]/g, 'у').replace(/[қ]/g, 'к').replace(/[ө]/g, 'о').replace(/[ә]/g, 'а').replace(/[һ]/g, 'х').replace(/[^a-zа-я0-9]+/gi, ' ').trim()
 
 export default function App() {
@@ -34,7 +34,7 @@ export default function App() {
       if (!r.ok) throw new Error('not signed in')
       const data = await r.json()
       setAuth({ loading: false, user: data.user })
-      setProfile(p => ({ ...p, name: data.user.name, role: data.user.profession || 'Маман', workplace: data.user.workplace || '' }))
+      setProfile(p => ({ ...p, name: data.user.name, role: data.user.profession || 'Маман', workplace: data.user.workplace || '', qualification: data.user.qualification || '', photoData: data.user.photoData || '' }))
     }).catch(() => setAuth({ loading: false, user: null }))
   }, [])
   useEffect(() => {
@@ -91,7 +91,7 @@ export default function App() {
   const dateText = date => date ? new Date(date + 'T00:00:00').toLocaleDateString('kk-KZ', { day:'2-digit', month:'long', year:'numeric' }) : 'Күні көрсетілмеген'
 
   if (auth.loading) return <div className="auth-loading">PROF ID жүктелуде...</div>
-  if (!auth.user) return <AuthScreen onAuth={user => { setAuth({ loading: false, user }); setProfile(p => ({ ...p, name: user.name, role: user.profession || 'Маман', workplace: user.workplace || '' })) }}/>
+  if (!auth.user) return <AuthScreen onAuth={user => { setAuth({ loading: false, user }); setProfile(p => ({ ...p, name: user.name, role: user.profession || 'Маман', workplace: user.workplace || '', qualification: user.qualification || '', photoData: user.photoData || '' })) }}/>
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
@@ -123,10 +123,10 @@ export default function App() {
           <div className="results-label">{filtered.length} құжат табылды</div>
           <DocumentTable docs={filtered} onOpen={openDoc} dateText={dateText} onDelete={removeDoc} empty/>
         </>}
-        {active === 'credentials' && <CredentialStudio/>}
+        {active === 'credentials' && <CredentialStudio profile={profile}/ >}
         {active === 'profile' && <>
           <section className="page-heading"><div><div className="eyebrow">ЖЕКЕ АҚПАРАТ</div><h1>Профиль</h1><p>Өзіңіз туралы негізгі мәліметтерді толтырыңыз.</p></div></section>
-          <form className="profile-card" onSubmit={async e => { e.preventDefault(); try { const r = await fetch('/api/profile', { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:profile.name,profession:profile.role,workplace:profile.workplace}) }); const data = await r.json(); if (!r.ok) throw new Error(data.error); setAuth(a => ({...a,user:data.user})); setProfile(p => ({...p,name:data.user.name,role:data.user.profession,workplace:data.user.workplace})); setToast('Профиль сақталды') } catch(err) { setToast(err.message || 'Сақтау кезінде қате пайда болды') } }}><div className="profile-avatar">{(profile.name || 'П').slice(0,1).toUpperCase()}</div><div className="profile-fields"><label>Email мекенжайы<input value={auth.user.email} readOnly/></label><label>Аты-жөні<input value={profile.name} onChange={e => setProfile(p => ({...p, name:e.target.value}))} placeholder="Аты-жөніңіз"/></label><label>Мамандығы / рөлі<input value={profile.role} onChange={e => setProfile(p => ({...p, role:e.target.value}))} placeholder="Мысалы: Педагог"/></label><label>Жұмыс орны<input value={profile.workplace} onChange={e => setProfile(p => ({...p, workplace:e.target.value}))} placeholder="Мекеме атауы"/></label><button className="primary-btn" type="submit">Өзгерістерді сақтау</button><button className="secondary-btn" type="button" onClick={logout}><LogOut size={16}/> Жүйеден шығу</button></div></form>
+          <form className="profile-card" onSubmit={async e => { e.preventDefault(); try { const r = await fetch('/api/profile', { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:profile.name,profession:profile.role,workplace:profile.workplace,qualification:profile.qualification,photoData:profile.photoData}) }); const data = await r.json(); if (!r.ok) throw new Error(data.error); setAuth(a => ({...a,user:data.user})); setProfile(p => ({...p,name:data.user.name,role:data.user.profession,workplace:data.user.workplace,qualification:data.user.qualification || '',photoData:data.user.photoData || ''})); setToast('Профиль сақталды') } catch(err) { setToast(err.message || 'Сақтау кезінде қате пайда болды') } }}><div className="profile-avatar">{profile.photoData ? <img src={profile.photoData} alt="Профиль фотосы" style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:"50%"}}/> : (profile.name || 'П').slice(0,1).toUpperCase()}</div><div className="profile-fields"><label>Профиль фотосы<input type="file" accept="image/*" onChange={e => { const f=e.target.files?.[0]; if(!f)return; if(f.size>2*1024*1024){setToast("Фото 2 МБ-тан аспауы керек");return;} const rd=new FileReader(); rd.onload=()=>setProfile(p=>({...p,photoData:String(rd.result)})); rd.readAsDataURL(f); }}/></label><label>Email мекенжайы<input value={auth.user.email} readOnly/></label><label>Аты-жөні<input value={profile.name} onChange={e => setProfile(p => ({...p, name:e.target.value}))} placeholder="Аты-жөніңіз"/></label><label>Мамандығы / рөлі<input value={profile.role} onChange={e => setProfile(p => ({...p, role:e.target.value}))} placeholder="Мысалы: Педагог"/></label><label>Жұмыс орны<input value={profile.workplace} onChange={e => setProfile(p => ({...p, workplace:e.target.value}))} placeholder="Мекеме атауы"/></label><button className="primary-btn" type="submit">Өзгерістерді сақтау</button><button className="secondary-btn" type="button" onClick={logout}><LogOut size={16}/> Жүйеден шығу</button></div></form>
         </>}
       </div>
       <footer>© {new Date().getFullYear()} PROF ID <span>Кәсіби құжаттарды басқару платформасы</span></footer>
