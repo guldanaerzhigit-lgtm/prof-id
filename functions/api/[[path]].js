@@ -105,9 +105,11 @@ export async function onRequest({ request, env }) {
     if (path === "/api/profile" && method === "PATCH") {
       const body = await request.json();
       const name = String(body.name || "").trim();
+      const profession = String(body.profession || "Маман").trim().slice(0,100);
+      const workplace = String(body.workplace || "").trim().slice(0,160);
       if (name.length < 2 || name.length > 100) return json({ error: "Аты-жөніңізді дұрыс енгізіңіз." }, 400);
-      await env.PROF_DB.prepare("UPDATE users SET name=? WHERE id=?").bind(name, user.id).run();
-      const updated = await env.PROF_DB.prepare("SELECT id,name,email,role,created_at FROM users WHERE id=?").bind(user.id).first();
+      await env.PROF_DB.prepare("UPDATE users SET name=?,profession=?,workplace=? WHERE id=?").bind(name, profession, workplace, user.id).run();
+      const updated = await env.PROF_DB.prepare("SELECT id,name,email,role,profession,workplace,created_at FROM users WHERE id=?").bind(user.id).first();
       return json({ user: safeUser(updated) });
     }
 
