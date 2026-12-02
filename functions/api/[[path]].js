@@ -121,10 +121,13 @@ export async function onRequest({ request, env }) {
       const body = await request.json();
       const name = String(body.name || "").trim();
       const profession = String(body.profession || "Маман").trim().slice(0,100);
-      const workplace = String(body.workplace || "").trim().slice(0,160);\n      const qualification = String(body.qualification || "").trim().slice(0,160);\n      const photoData = String(body.photoData || "");\n      if (photoData && (!photoData.startsWith("data:image/") || photoData.length > 2800000)) return json({ error: "Фото көлемі немесе форматы дұрыс емес (2 МБ дейін)." }, 400);
+      const workplace = String(body.workplace || "").trim().slice(0,160);
+      const qualification = String(body.qualification || "").trim().slice(0,160);
+      const photoData = String(body.photoData || "");
+      if (photoData && (!photoData.startsWith("data:image/") || photoData.length > 2800000)) return json({ error: "Фото көлемі немесе форматы дұрыс емес (2 МБ дейін)." }, 400);
       if (name.length < 2 || name.length > 100) return json({ error: "Аты-жөніңізді дұрыс енгізіңіз." }, 400);
       await env.PROF_DB.prepare("UPDATE users SET name=?,profession=?,workplace=?,qualification=?,photo_data=? WHERE id=?").bind(name, profession, workplace, qualification, photoData, user.id).run();
-      const updated = await env.PROF_DB.prepare("SELECT id,name,email,role,profession,workplace,created_at FROM users WHERE id=?").bind(user.id).first();
+      const updated = await env.PROF_DB.prepare("SELECT id,name,email,role,profession,workplace,qualification,photo_data,created_at FROM users WHERE id=?").bind(user.id).first();
       return json({ user: safeUser(updated) });
     }
 
