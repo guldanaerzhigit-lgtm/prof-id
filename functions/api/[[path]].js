@@ -24,7 +24,7 @@ const cookieToken = request => {
 };
 const setCookie = token => `${SESSION_COOKIE}=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_SECONDS}`;
 const clearCookie = () => `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
-const safeUser = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, profession: u.profession || "Маман", workplace: u.workplace || "", createdAt: u.created_at });
+const safeUser = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, profession: u.profession || "Маман", workplace: u.workplace || "", qualification: u.qualification || "", photoData: u.photo_data || "", createdAt: u.created_at });
 const sameOrigin = request => {
   const origin = request.headers.get("Origin");
   return !origin || origin === new URL(request.url).origin;
@@ -34,7 +34,7 @@ async function currentUser(request, env) {
   if (!token) return null;
   const tokenHash = await digest(token);
   const row = await env.PROF_DB.prepare(
-    "SELECT u.id,u.name,u.email,u.role,u.profession,u.workplace,u.created_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
+    "SELECT u.id,u.name,u.email,u.role,u.profession,u.workplace,u.qualification,u.photo_data,u.created_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
   ).bind(tokenHash, new Date().toISOString()).first();
   return row || null;
 }
@@ -77,7 +77,7 @@ export async function onRequest({ request, env }) {
       await env.PROF_DB.prepare("INSERT INTO users (id,email,name,password_hash,password_salt,role,created_at) VALUES (?,?,?,?,?,'user',?)")
         .bind(userId, email, name, hash, salt, now).run();
       debugStage = "register: read saved user";
-      const user = await env.PROF_DB.prepare("SELECT id,name,email,role,profession,workplace,created_at FROM users WHERE id=?").bind(userId).first();
+      const user = await env.PROF_DB.prepare("SELECT id,name,email,role,profession,workplace,qualification,photo_data,created_at FROM users WHERE id=?").bind(userId).first();
       debugStage = "register: create session";
       const token = await startSession(userId, env);
       return json({ user: safeUser(user), emailVerified: false }, 201, { "Set-Cookie": setCookie(token) });
@@ -121,9 +121,9 @@ export async function onRequest({ request, env }) {
       const body = await request.json();
       const name = String(body.name || "").trim();
       const profession = String(body.profession || "Маман").trim().slice(0,100);
-      const workplace = String(body.workplace || "").trim().slice(0,160);
+      const workplace = String(body.workplace || "").trim().slice(0,160);\n      const qualification = String(body.qualification || "").trim().slice(0,160);\n      const photoData = String(body.photoData || "");\n      if (photoData && (!photoData.startsWith("data:image/") || photoData.length > 2800000)) return json({ error: "Фото көлемі немесе форматы дұрыс емес (2 МБ дейін)." }, 400);
       if (name.length < 2 || name.length > 100) return json({ error: "Аты-жөніңізді дұрыс енгізіңіз." }, 400);
-      await env.PROF_DB.prepare("UPDATE users SET name=?,profession=?,workplace=? WHERE id=?").bind(name, profession, workplace, user.id).run();
+      await env.PROF_DB.prepare("UPDATE users SET name=?,profession=?,workplace=?,qualification=?,photo_data=? WHERE id=?").bind(name, profession, workplace, qualification, photoData, user.id).run();
       const updated = await env.PROF_DB.prepare("SELECT id,name,email,role,profession,workplace,created_at FROM users WHERE id=?").bind(user.id).first();
       return json({ user: safeUser(updated) });
     }
