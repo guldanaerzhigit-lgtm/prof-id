@@ -87,3 +87,22 @@
  .booklet-back-sign{font-size:clamp(9px,2vw,12px)!important;line-height:1.8!important;margin-top:3%!important}
  .booklet-sample{font-size:clamp(8px,1.8vw,10px)!important;margin-top:2%!important}
 }
+
+/* Reference-style credential booklet layouts */
+.booklet-extension{display:grid;gap:8px;padding:10px 0 14px;border-bottom:1px solid #c9c5bc;color:#26364d;font-size:clamp(8px,.8vw,12px)}
+.booklet-extension b{font-size:clamp(9px,.9vw,13px);color:#31546c}
+.booklet-extension span{display:block}
+.booklet-exam-line{display:grid;grid-template-columns:34% 1fr;gap:8px;align-items:end;border-bottom:1px solid #c8c6c0;padding:9px 0;min-width:0}
+.booklet-exam-line small{font-size:clamp(7px,.72vw,10px);color:#687386}
+.booklet-exam-line b{font-size:clamp(8px,.8vw,11px);overflow-wrap:anywhere;color:#26364d}
+.booklet-layout .booklet-back-title{margin:5% 0 7%}
+.booklet-layout .booklet-page{aspect-ratio:.72}
+@media(max-width:720px){
+ .booklet-layout .booklet-spread{max-width:520px!important}
+ .booklet-layout .booklet-page{aspect-ratio:1.414!important;min-height:260px}
+ .booklet-layout .booklet-extension{font-size:clamp(10px,2.3vw,13px);gap:5px;padding:6px 0 8px}
+ .booklet-layout .booklet-exam-line{padding:5px 0;grid-template-columns:36% 1fr}
+ .booklet-layout .booklet-exam-line small{font-size:clamp(8px,2vw,11px)}
+ .booklet-layout .booklet-exam-line b{font-size:clamp(9px,2.2vw,12px)}
+ .booklet-layout .booklet-back-title{font-size:clamp(11px,2.8vw,15px)!important}
+}
