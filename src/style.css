@@ -106,3 +106,49 @@
  .booklet-layout .booklet-exam-line b{font-size:clamp(9px,2.2vw,12px)}
  .booklet-layout .booklet-back-title{font-size:clamp(11px,2.8vw,15px)!important}
 }
+
+/* Realistic open credential booklet styling */
+.booklet-spread{--book-cover:#762d40;--book-cover-dark:#4d192c;display:grid!important;grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr)!important;gap:0!important;background:var(--book-cover);padding:9px!important;border:1px solid #3d1925;border-radius:5px 9px 9px 5px!important;box-shadow:0 12px 28px #17233830,inset 0 0 0 2px #ffffff22!important;overflow:hidden}
+.booklet-employee{--book-cover:#194b78;--book-cover-dark:#102f50}
+.booklet-exam{--book-cover:#187083;--book-cover-dark:#104958}
+.booklet-electrical{--book-cover:#762d40;--book-cover-dark:#4d192c}
+.booklet-page{aspect-ratio:1.42!important;min-height:0!important;padding:7px!important;background:#fdfbf3!important;box-shadow:inset 0 0 12px #b7a98a26}
+.booklet-inner-border{height:100%!important;min-height:0!important;padding:6%!important;border:1px solid #b8a77f!important;outline:2px solid var(--book-cover)!important;outline-offset:-5px!important;background:linear-gradient(135deg,#fffef9,#f7f3e8)!important;position:relative}
+.booklet-fold{background:linear-gradient(90deg,var(--book-cover-dark),var(--book-cover),var(--book-cover-dark))!important;box-shadow:inset 2px 0 5px #0005,inset -2px 0 5px #0005!important}
+.booklet-org{color:var(--book-cover)!important;font-family:Georgia,serif!important;font-size:clamp(9px,1vw,14px)!important;letter-spacing:.2px}
+.booklet-heading{font-family:Georgia,serif!important;color:#202b39!important;font-size:clamp(11px,1.25vw,17px)!important;margin:5% 0 2%!important;letter-spacing:.4px}
+.booklet-no{font-family:Georgia,serif!important;font-size:clamp(9px,.9vw,12px)!important;margin-bottom:4%!important}
+.booklet-front-content{gap:5%!important;align-items:flex-start!important}
+.booklet-front-content>img,.booklet-photo-placeholder{width:29%!important;flex-basis:29%!important;aspect-ratio:3/4!important;object-fit:cover!important;border:1px solid #aeb4bd!important}
+.booklet-front-fields{gap:5px!important}
+.booklet-front-fields>div{border-bottom:1px solid #c8c1b2!important;padding-bottom:3px!important}
+.booklet-front-fields small{font-family:Georgia,serif!important;color:#6e6b63!important;font-size:clamp(7px,.72vw,10px)!important}
+.booklet-front-fields b{font-family:Georgia,serif!important;color:#1c2939!important;font-size:clamp(8px,.85vw,12px)!important;font-weight:700!important}
+.booklet-sign{font-family:Georgia,serif!important;font-size:clamp(7px,.75vw,10px)!important;padding-top:4%!important;color:#303b4a!important}
+.booklet-sample{color:#8c3737!important;font-family:Georgia,serif!important;font-size:clamp(6px,.65vw,9px)!important;margin-top:3%!important}
+.booklet-back-title{font-family:Georgia,serif!important;font-size:clamp(10px,1.05vw,14px)!important;color:#1e2c3d!important;margin:3% 0 4%!important}
+.booklet-extension{font-family:Georgia,serif!important;gap:4px!important;padding:5px 0 7px!important;font-size:clamp(8px,.82vw,11px)!important;border-bottom:1px solid #b9b4a8!important}
+.booklet-extension b{color:var(--book-cover)!important;font-size:clamp(8px,.85vw,12px)!important}
+.booklet-exam-line{padding:5px 0!important;grid-template-columns:34% 1fr!important}
+.booklet-exam-line small{font-family:Georgia,serif!important;font-size:clamp(7px,.72vw,10px)!important}
+.booklet-exam-line b{font-family:Georgia,serif!important;font-size:clamp(8px,.8vw,11px)!important}
+.booklet-back-person{font-family:Georgia,serif!important;margin-bottom:3%!important}
+.booklet-table{width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;font-family:Georgia,serif!important;font-size:clamp(6px,.68vw,9px)!important}
+.booklet-table th,.booklet-table td{border:1px solid #89919a!important;padding:3px 2px!important;height:30px!important;line-height:1.15!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
+.booklet-table th{background:#f0eee7!important;color:#26364a!important}
+.booklet-back-sign{font-family:Georgia,serif!important;font-size:clamp(7px,.75vw,10px)!important;margin-top:auto!important}
+@media(max-width:720px){
+ .booklet-layout .booklet-spread{display:flex!important;flex-direction:column!important;gap:0!important;width:100%!important;max-width:520px!important;padding:6px!important}
+ .booklet-layout .booklet-page{width:100%!important;aspect-ratio:1.42!important;min-height:0!important;padding:5px!important}
+ .booklet-layout .booklet-page+.booklet-page{border-top:7px solid var(--book-cover)!important}
+ .booklet-layout .booklet-inner-border{padding:5%!important}
+ .booklet-layout .booklet-heading{font-size:clamp(12px,3vw,17px)!important}
+ .booklet-layout .booklet-org{font-size:clamp(10px,2.4vw,14px)!important}
+ .booklet-layout .booklet-no{font-size:clamp(9px,2.1vw,12px)!important}
+ .booklet-layout .booklet-front-fields{gap:5px!important}
+ .booklet-layout .booklet-front-fields small{font-size:clamp(8px,1.9vw,10px)!important}
+ .booklet-layout .booklet-front-fields b{font-size:clamp(9px,2.2vw,12px)!important}
+ .booklet-layout .booklet-back-title{font-size:clamp(11px,2.8vw,15px)!important}
+ .booklet-layout .booklet-table{font-size:clamp(7px,1.7vw,9px)!important}
+ .booklet-layout .booklet-table th,.booklet-layout .booklet-table td{height:27px!important;padding:3px 2px!important}
+}
