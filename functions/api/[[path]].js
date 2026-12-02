@@ -1,6 +1,6 @@
 const SESSION_COOKIE = "profid_session";
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
-const PASSWORD_ITERATIONS = 210000;
+const PASSWORD_ITERATIONS = 100000;
 
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers }
@@ -193,7 +193,7 @@ export async function onRequest({ request, env }) {
 
     return json({ error: "API жолы табылмады." }, 404);
   } catch (error) {
-    console.error("PROF ID API failure", debugStage, error?.name || "Error");
-    return json({ error: "Сервер қатесі. Тексеру кезеңі: " + debugStage + ". Қолдау қызметіне осы мәтінді жіберіңіз." }, 500);
+    console.error("PROF ID API failure", debugStage, error?.name || "Error", error?.message || "");
+    return json({ error: "Сервер қатесі. Тексеру кезеңі: " + debugStage + " (" + (error?.name || "Error") + "). Қайта байқап көріңіз." }, 500);
   }
 }
